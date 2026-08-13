@@ -56,7 +56,6 @@
       max-width: 1500px;
     }
 
-    /* Mobile Responsive Layout Switcher */
     @media (max-width: 900px) {
       .main-grid {
         grid-template-columns: 1fr;
@@ -91,6 +90,7 @@
       font-size: 0.85rem;
     }
     .btn:hover, .btn:active { opacity: 0.9; }
+    .btn-toggle-view { background: #0284c7; border: 1px solid #38bdf8; }
     .btn-power { background: #16a34a; }
     .btn-alarm { background: var(--red); }
     .btn-erase { background: #d97706; }
@@ -158,7 +158,7 @@
       overflow: hidden;
     }
 
-    /* Device Cards */
+    /* Device Cards & View Mode Switcher */
     .dev {
       position: absolute;
       background: rgba(30, 41, 59, 0.95);
@@ -173,6 +173,13 @@
       box-shadow: 0 4px 10px rgba(0,0,0,0.6);
       transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
+
+    /* Graphic toggles between Schematic and Physical Mode */
+    .physical-mode .schematic-icon { display: none !important; }
+    .physical-mode .hardware-photo { display: block !important; }
+    .schematic-mode .hardware-photo { display: none !important; }
+    .schematic-mode .schematic-icon { display: block !important; }
+
     .dev-img {
       width: 50px;
       height: 50px;
@@ -243,17 +250,73 @@
 
     .tb-main { left: 290px; top: 330px; width: 330px; background: #334155; }
 
-    /* Resistor Components Styling */
+    /* Physical Resistors Styling with Color Bands */
     .resistor-block {
-      background: #27272a;
+      background: #18181b;
       border: 1px dashed #eab308;
-      border-radius: 4px;
-      padding: 4px;
+      border-radius: 6px;
+      padding: 5px;
       margin-top: 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
       width: 100%;
+    }
+
+    .resistor-body {
+      width: 45px;
+      height: 12px;
+      border-radius: 3px;
+      margin: 3px 0;
+      position: relative;
+    }
+
+    /* Color Bands: 6.8kΩ (Blue, Gray, Red, Gold) */
+    .resistor-body.r-6k8 {
+      background: linear-gradient(
+        to right,
+        #d2b48c 10%,
+        #2563eb 10% 20%, /* Blue */
+        #d2b48c 20% 25%,
+        #9ca3af 25% 35%, /* Gray */
+        #d2b48c 35% 40%,
+        #dc2626 40% 50%, /* Red */
+        #d2b48c 50% 75%,
+        #eab308 75% 85%, /* Gold */
+        #d2b48c 85%
+      );
+    }
+
+    /* Color Bands: 5.6kΩ (Green, Blue, Red, Gold) */
+    .resistor-body.r-5k6 {
+      background: linear-gradient(
+        to right,
+        #d2b48c 10%,
+        #16a34a 10% 20%, /* Green */
+        #d2b48c 20% 25%,
+        #2563eb 25% 35%, /* Blue */
+        #d2b48c 35% 40%,
+        #dc2626 40% 50%, /* Red */
+        #d2b48c 50% 75%,
+        #eab308 75% 85%, /* Gold */
+        #d2b48c 85%
+      );
+    }
+
+    /* Color Bands: 10kΩ (Brown, Black, Orange, Gold) */
+    .resistor-body.r-10k {
+      background: linear-gradient(
+        to right,
+        #d2b48c 10%,
+        #78350f 10% 20%, /* Brown */
+        #d2b48c 20% 25%,
+        #000000 25% 35%, /* Black */
+        #d2b48c 35% 40%,
+        #f97316 40% 50%, /* Orange */
+        #d2b48c 50% 75%,
+        #eab308 75% 85%, /* Gold */
+        #d2b48c 85%
+      );
     }
 
     /* FACP Panel */
@@ -301,7 +364,6 @@
     line { stroke-width: 4px; transition: stroke 0.2s; pointer-events: stroke; cursor: pointer; }
     line:hover, line:active { stroke-width: 8px; filter: drop-shadow(0 0 6px #fff); }
 
-    /* Jumper Connection Line Style */
     line.jumper-wire {
       stroke: var(--jumper-copper);
       stroke-width: 6px;
@@ -309,14 +371,12 @@
       filter: drop-shadow(0 0 3px #f59e0b);
     }
 
-    /* Resistor Line Connection Style */
     line.resistor-wire {
       stroke: #eab308;
       stroke-width: 4px;
       stroke-dasharray: 3;
     }
 
-    /* Glowing Corrective Overlay Guide */
     line.correction-wire {
       stroke: var(--correction-gold);
       stroke-width: 4px;
@@ -327,7 +387,7 @@
     @keyframes dash { to { stroke-dashoffset: -12; } }
   </style>
 </head>
-<body>
+<body class="physical-mode">
 
   <header>
     <h1>FDAS NC II SIMULATOR</h1>
@@ -340,6 +400,7 @@
     <div class="sidebar">
       <div class="section-head">Wiring & Jumper Tools</div>
       
+      <button class="btn btn-toggle-view" id="btn-toggle-view">👁️ Mode: Physical Hardware</button>
       <button class="btn btn-jumper" id="btn-jumper">🔗 Jumper Wire Mode: OFF</button>
       <button class="btn btn-erase" id="btn-erase">✂️ Erase Wire Mode: OFF</button>
       <button class="btn btn-power" id="btn-power">🔌 Power On System</button>
@@ -349,30 +410,35 @@
       <div class="section-head">Step-by-Step Terminal Guide</div>
       <div class="guide-box" id="guide-box">
         <div class="guide-step" data-step="1">
-          <b>Step 1: Zone 1 Feed & Main TB</b><br>
-          FACP <code>Z1+</code> & <code>Z1-</code> ➔ Main TB <code>Z1+</code> & <code>Z1-</code>.<br>
-          Bridge terminals using <b>Jumper Wire Mode</b> on terminal block.
+          <b>Step 1: Zone 1 Feed & Main TB Bridge</b><br>
+          • FACP <code>Z1+</code> ➔ Terminal Block <code>Z1+</code> (Lower)<br>
+          • FACP <code>Z1-</code> ➔ Terminal Block <code>Z1-</code> (Lower)<br>
+          • <b>Jumper ON:</b> Bridge <code>Z1+</code> (Lower) ➔ <code>B1+</code> (Upper)<br>
+          • <b>Jumper ON:</b> Bridge <code>Z1-</code> (Lower) ➔ <code>B1-</code> (Upper)
         </div>
         <div class="guide-step" data-step="2">
           <b>Step 2: Smoke Detector 1 & 6.8kΩ EOL</b><br>
-          Main TB <code>Z1+</code> ➔ Smoke 1 <code>2+</code><br>
-          Main TB <code>Z1-</code> ➔ Smoke 1 <code>3-</code><br>
-          Connect <b>6.8kΩ Resistor</b> across Smoke 1 <code>2+</code> & <code>3-</code>.
+          • Main TB <code>B1+</code> ➔ Smoke 1 <code>2+</code><br>
+          • Main TB <code>B1-</code> ➔ Smoke 1 <code>3-</code><br>
+          • Connect <b>6.8kΩ Resistor</b> across <code>R1</code> & <code>R2</code> (under Smoke 1)
         </div>
         <div class="guide-step" data-step="3">
           <b>Step 3: Junction TB & Smoke 2</b><br>
-          Smoke 1 <code>6+</code> ➔ Junction <code>1</code> ➔ Smoke 2 <code>6+</code><br>
-          Smoke 1 <code>3-</code> ➔ Junction <code>2</code> ➔ Smoke 2 <code>5-</code>
+          • Smoke 1 <code>6+</code> ➔ Junction <code>1</code> ➔ Smoke 2 <code>6+</code><br>
+          • Smoke 1 <code>3-</code> ➔ Junction <code>2</code> ➔ Smoke 2 <code>5-</code>
         </div>
         <div class="guide-step" data-step="4">
-          <b>Step 4: MCP & 5.6kΩ Series Resistor</b><br>
-          Junction <code>3</code> ➔ MCP <code>+</code> via <b>5.6kΩ Resistor</b><br>
-          Junction <code>4</code> ➔ MCP <code>-</code>
+          <b>Step 4: MCP, 5.6kΩ Resistor & Switch</b><br>
+          • Junction <code>3</code> ➔ Series Resistor <code>R1</code><br>
+          • Series Resistor <code>R2</code> ➔ SPST Switch <code>1</code><br>
+          • SPST Switch <code>2</code> ➔ MCP <code>+</code><br>
+          • Junction <code>4</code> ➔ MCP <code>-</code>
         </div>
         <div class="guide-step" data-step="5">
-          <b>Step 5: Strobe & 10kΩ EOL Resistor</b><br>
-          FACP <code>B1+</code>/<code>B1-</code> ➔ Strobe <code>+</code>/<code>-</code>.<br>
-          Connect <b>10kΩ Resistor</b> across Strobe <code>+</code> & <code>-</code>.
+          <b>Step 5: Horn Strobe & 10kΩ EOL</b><br>
+          • FACP <code>B1+</code> ➔ Strobe <code>+</code><br>
+          • FACP <code>B1-</code> ➔ Strobe <code>-</code><br>
+          • Connect <b>10kΩ Resistor</b> across Strobe <code>+</code> & <code>-</code> (R1 to +, R2 to -)
         </div>
       </div>
 
@@ -403,9 +469,10 @@
       <div class="canvas-box" id="canvas">
         <svg id="svg-layer"></svg>
 
-        <!-- SMOKE DETECTOR 1 WITH -5 TERMINAL INCLUDED -->
+        <!-- SMOKE DETECTOR 1 -->
         <div class="dev smoke1">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Smoke_detector.jpg/240px-Smoke_detector.jpg" alt="Smoke Detector 1" class="dev-img">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Smoke_detector.jpg/240px-Smoke_detector.jpg" alt="Smoke Detector 1" class="dev-img hardware-photo">
+          <div class="schematic-icon dev-img" style="border: 2px solid #38bdf8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 0.6rem;">SD-1</div>
           <span class="dev-title">Smoke Detector 1</span>
           <div class="terms">
             <div class="term" data-dev="SD1" data-t="2+" title="Terminal 2 (+)">2+</div>
@@ -414,7 +481,8 @@
             <div class="term" data-dev="SD1" data-t="6+" title="Terminal 6 (+)">6+</div>
           </div>
           <div class="resistor-block">
-            <span style="color:#eab308; font-size:0.6rem;">EOL Resistor (6.8kΩ)</span>
+            <span style="color:#eab308; font-size:0.6rem;">6.8kΩ EOL Resistor</span>
+            <div class="resistor-body r-6k8"></div>
             <div class="terms">
               <div class="term" data-dev="R_SD1" data-t="R1">R1</div>
               <div class="term" data-dev="R_SD1" data-t="R2">R2</div>
@@ -422,7 +490,7 @@
           </div>
         </div>
 
-        <!-- UPPER JUNCTION TERMINAL BLOCK (PORTRAIT ORIENTATION) -->
+        <!-- UPPER JUNCTION TERMINAL BLOCK -->
         <div class="dev tb-mid">
           <span class="dev-title" style="color:#fff;">Junction Block</span>
           <div class="portrait-tb">
@@ -449,7 +517,8 @@
 
         <!-- SMOKE DETECTOR 2 -->
         <div class="dev smoke2">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Smoke_detector.jpg/240px-Smoke_detector.jpg" alt="Smoke Detector 2" class="dev-img">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Smoke_detector.jpg/240px-Smoke_detector.jpg" alt="Smoke Detector 2" class="dev-img hardware-photo">
+          <div class="schematic-icon dev-img" style="border: 2px solid #38bdf8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 0.6rem;">SD-2</div>
           <span class="dev-title">Smoke Detector 2</span>
           <div class="terms">
             <div class="term" data-dev="SD2" data-t="2+" title="Terminal 2 (+)">2+</div>
@@ -459,16 +528,18 @@
           </div>
         </div>
 
-        <!-- MANUAL CALL POINT WITH 5.6K RESISTOR -->
+        <!-- MANUAL CALL POINT -->
         <div class="dev mcp1">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Manual_call_point.jpg/240px-Manual_call_point.jpg" alt="MCP" class="dev-img">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Manual_call_point.jpg/240px-Manual_call_point.jpg" alt="MCP" class="dev-img hardware-photo">
+          <div class="schematic-icon dev-img" style="border: 2px dashed #ef4444; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 0.6rem;">MCP</div>
           <span class="dev-title">Manual Call Point</span>
           <div class="terms">
             <div class="term" data-dev="MCP1" data-t="+" title="Positive (+)">+</div>
             <div class="term" data-dev="MCP1" data-t="-" title="Negative (-)">-</div>
           </div>
           <div class="resistor-block">
-            <span style="color:#eab308; font-size:0.6rem;">Series Resistor (5.6kΩ)</span>
+            <span style="color:#eab308; font-size:0.6rem;">5.6kΩ Series Resistor</span>
+            <div class="resistor-body r-5k6"></div>
             <div class="terms">
               <div class="term" data-dev="R_MCP" data-t="R1">R1</div>
               <div class="term" data-dev="R_MCP" data-t="R2">R2</div>
@@ -485,16 +556,18 @@
           </div>
         </div>
 
-        <!-- HORN STROBE WITH 10K RESISTOR -->
-        <div class="dev strobe">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Fire_alarm_bell.jpg/240px-Fire_alarm_bell.jpg" alt="Horn Strobe" class="dev-img">
+        <!-- HORN STROBE -->
+        <div class="dev strobe" id="strobe-device">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Fire_alarm_bell.jpg/240px-Fire_alarm_bell.jpg" alt="Horn Strobe" class="dev-img hardware-photo">
+          <div class="schematic-icon dev-img" style="border: 2px solid #eab308; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #eab308; font-size: 0.6rem;">STROBE</div>
           <span class="dev-title">Horn Strobe (12-24VDC)</span>
           <div class="terms">
             <div class="term" data-dev="STRB" data-t="+" title="Positive (+)">+</div>
             <div class="term" data-dev="STRB" data-t="-" title="Negative (-)">-</div>
           </div>
           <div class="resistor-block">
-            <span style="color:#eab308; font-size:0.6rem;">EOL Resistor (10kΩ)</span>
+            <span style="color:#eab308; font-size:0.6rem;">10kΩ EOL Resistor</span>
+            <div class="resistor-body r-10k"></div>
             <div class="terms">
               <div class="term" data-dev="R_STRB" data-t="R1">R1</div>
               <div class="term" data-dev="R_STRB" data-t="R2">R2</div>
@@ -528,454 +601,305 @@
         <!-- FACP CONTROL PANEL -->
         <div class="dev facp-panel">
           <div class="facp-header">
-            <span class="dev-title" style="color:#fff; font-size: 0.8rem;">FIRE ALARM CONTROL PANEL (FDAS)</span>
-            <span style="font-size:0.65rem; color:#cbd5e1;">220V AC Input</span>
+            <span class="dev-title" style="color:#fff; font-size:0.75rem;">FIRE ALARM CONTROL PANEL (FDAS)</span>
+            <span style="color:#94a3b8; font-size:0.6rem;">220V AC Input</span>
           </div>
-
           <div class="facp-screen">
-            <div class="led-row"><span>AC POWER</span><div class="led g" id="led-ac"></div></div>
-            <div class="led-row"><span>SYSTEM NORMAL</span><div class="led g" id="led-norm"></div></div>
-            <div class="led-row"><span>TROUBLE</span><div class="led y" id="led-trbl"></div></div>
-            <div class="led-row"><span>ALARM</span><div class="led r" id="led-alrm"></div></div>
+            <div class="led-row"><div class="led g" id="led-ac"></div> AC POWER</div>
+            <div class="led-row"><div class="led g" id="led-norm"></div> SYSTEM NORMAL</div>
+            <div class="led-row"><div class="led y" id="led-trbl"></div> TROUBLE</div>
+            <div class="led-row"><div class="led r" id="led-alrm"></div> ALARM</div>
           </div>
-
           <div class="terms">
-            <div class="term" data-dev="FACP" data-t="AC1" title="220VAC Line">L</div>
-            <div class="term" data-dev="FACP" data-t="AC2" title="220VAC Neutral">N</div>
-            <div class="term" data-dev="FACP" data-t="B1+" title="Bell 1 Positive">B1+</div>
-            <div class="term" data-dev="FACP" data-t="B1-" title="Bell 1 Negative">B1-</div>
-            <div class="term" data-dev="FACP" data-t="B2+" title="Bell 2 Positive">B2+</div>
-            <div class="term" data-dev="FACP" data-t="B2-" title="Bell 2 Negative">B2-</div>
-            <div class="term" data-dev="FACP" data-t="24V+" title="24V DC Output (+)">24V+</div>
-            <div class="term" data-dev="FACP" data-t="24V-" title="24V DC Output (-)">24V-</div>
-            <div class="term" data-dev="FACP" data-t="Z1+" title="Zone 1 Positive">Z1+</div>
-            <div class="term" data-dev="FACP" data-t="Z1-" title="Zone 1 Negative">Z1-</div>
-            <div class="term" data-dev="FACP" data-t="Z2+" title="Zone 2 Positive">Z2+</div>
-            <div class="term" data-dev="FACP" data-t="Z2-" title="Zone 2 Negative">Z2-</div>
-            <div class="term" data-dev="FACP" data-t="Z3+" title="Zone 3 Positive">Z3+</div>
-            <div class="term" data-dev="FACP" data-t="Z3-" title="Zone 3 Negative">Z3-</div>
+            <div class="term" data-dev="FACP" data-t="L">L</div>
+            <div class="term" data-dev="FACP" data-t="N">N</div>
+            <div class="term" data-dev="FACP" data-t="B1+">B1+</div>
+            <div class="term" data-dev="FACP" data-t="B1-">B1-</div>
+            <div class="term" data-dev="FACP" data-t="B2+">B2+</div>
+            <div class="term" data-dev="FACP" data-t="B2-">B2-</div>
+            <div class="term" data-dev="FACP" data-t="24V+">24V+</div>
+            <div class="term" data-dev="FACP" data-t="24V-">24V-</div>
+            <div class="term" data-dev="FACP" data-t="Z1+">Z1+</div>
+            <div class="term" data-dev="FACP" data-t="Z1-">Z1-</div>
+            <div class="term" data-dev="FACP" data-t="Z2+">Z2+</div>
+            <div class="term" data-dev="FACP" data-t="Z2-">Z2-</div>
+            <div class="term" data-dev="FACP" data-t="Z3+">Z3+</div>
+            <div class="term" data-dev="FACP" data-t="Z3-">Z3-</div>
           </div>
         </div>
 
       </div>
 
-      <!-- Diagnostics Box -->
+      <!-- Diagnostics Panel -->
       <div class="diag-box">
-        <div class="diag-status" id="diag-title" style="color:var(--yellow);">Status: Open Loop / Circuit Unpowered</div>
-        <div class="diag-msg" id="diag-desc">Follow the step guide to connect terminal wiring, jumper blocks, and resistors.</div>
+        <div class="diag-status" id="diag-status">Status: SYSTEM OFF</div>
+        <div class="diag-msg" id="diag-msg">System powered down. Complete wire connections and press "Power On System".</div>
       </div>
 
     </div>
 
   </div>
 
+  <!-- Simulator Engine JavaScript -->
   <script>
-    const terms = document.querySelectorAll('.term');
-    const svgLayer = document.getElementById('svg-layer');
-    const btnJumper = document.getElementById('btn-jumper');
-    const btnErase = document.getElementById('btn-erase');
-    const btnPower = document.getElementById('btn-power');
-    const btnAlarm = document.getElementById('btn-alarm');
-    const btnReset = document.getElementById('btn-reset');
-    const strobeDev = document.querySelector('.strobe');
-
-    const ledAc = document.getElementById('led-ac');
-    const ledNorm = document.getElementById('led-norm');
-    const ledTrbl = document.getElementById('led-trbl');
-    const ledAlrm = document.getElementById('led-alrm');
-
-    const diagTitle = document.getElementById('diag-title');
-    const diagDesc = document.getElementById('diag-desc');
-
-    let selectedTerm = null;
+    // State Variables
     let connections = [];
-    let correctionLines = [];
-    let eraseMode = false;
+    let selectedTerm = null;
     let jumperMode = false;
-    let isPowered = false;
-    let audioCtx = null;
-    let alarmOscillator = null;
+    let eraseMode = false;
+    let systemPowered = false;
+    let viewMode = 'physical'; // 'physical' or 'schematic'
 
-    // iOS Audio Context Unlock Handling
-    function unlockAudioContext() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const canvas = document.getElementById('canvas');
+    const svg = document.getElementById('svg-layer');
+
+    // Toggle View Mode (Physical Hardware vs Schematic)
+    document.getElementById('btn-toggle-view').addEventListener('click', () => {
+      if (viewMode === 'physical') {
+        viewMode = 'schematic';
+        document.body.classList.remove('physical-mode');
+        document.body.classList.add('schematic-mode');
+        document.getElementById('btn-toggle-view').innerHTML = '📐 Mode: Schematic Diagram';
+      } else {
+        viewMode = 'physical';
+        document.body.classList.remove('schematic-mode');
+        document.body.classList.add('physical-mode');
+        document.getElementById('btn-toggle-view').innerHTML = '👁️ Mode: Physical Hardware';
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      window.removeEventListener('touchstart', unlockAudioContext);
-      window.removeEventListener('click', unlockAudioContext);
-    }
-    window.addEventListener('touchstart', unlockAudioContext, { once: true });
-    window.addEventListener('click', unlockAudioContext, { once: true });
+      redrawWires();
+    });
 
-    // Error Sound (Low Buzz Warning)
-    function playErrorSound() {
-      stopAlarmSound();
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-
-        // Low buzz pattern
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.4);
-      } catch (e) {
-        console.log("Audio play blocked by browser settings.");
-      }
-    }
-
-    // Audio Alert Synthesizer
-    function startAlarmSound() {
-      if (alarmOscillator) stopAlarmSound();
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        alarmOscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        
-        alarmOscillator.type = 'sawtooth';
-        alarmOscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
-        
-        // Pulsing audio effect
-        let high = true;
-        setInterval(() => {
-          if (alarmOscillator && audioCtx) {
-            alarmOscillator.frequency.setValueAtTime(high ? 800 : 400, audioCtx.currentTime);
-            high = !high;
-          }
-        }, 250);
-
-        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        alarmOscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        alarmOscillator.start();
-      } catch (e) {
-        console.log("Audio play blocked by browser settings.");
-      }
-    }
-
-    function stopAlarmSound() {
-      if (alarmOscillator) {
-        try { alarmOscillator.stop(); } catch(e){}
-        alarmOscillator.disconnect();
-        alarmOscillator = null;
-      }
-      if (strobeDev) {
-        strobeDev.classList.remove('alarm-active');
-      }
-    }
-
-    function resetLeds() {
-      [ledAc, ledNorm, ledTrbl, ledAlrm].forEach(led => led.classList.remove('active'));
-    }
-
-    // Toggle Jumper Mode
-    btnJumper.addEventListener('click', () => {
+    // Tool Button Event Listeners
+    document.getElementById('btn-jumper').addEventListener('click', (e) => {
       jumperMode = !jumperMode;
-      eraseMode = false;
-      btnErase.classList.remove('active');
-      btnErase.innerText = "✂️ Erase Wire Mode: OFF";
-
-      if (jumperMode) {
-        btnJumper.innerText = "🔗 Jumper Wire Mode: ON";
-        btnJumper.classList.add('active');
-        diagTitle.style.color = "var(--jumper-copper)";
-        diagTitle.innerText = "JUMPER MODE ACTIVE";
-        diagDesc.innerText = "Click two terminals on a block to create an indicator jumper line!";
-      } else {
-        btnJumper.innerText = "🔗 Jumper Wire Mode: OFF";
-        btnJumper.classList.remove('active');
-        diagDesc.innerText = "Normal Wiring Mode active.";
-      }
+      if (jumperMode) eraseMode = false;
+      updateToolUI();
     });
 
-    // Toggle Wire Erase Mode
-    btnErase.addEventListener('click', () => {
+    document.getElementById('btn-erase').addEventListener('click', (e) => {
       eraseMode = !eraseMode;
-      jumperMode = false;
-      btnJumper.classList.remove('active');
-      btnJumper.innerText = "🔗 Jumper Wire Mode: OFF";
-
-      if (eraseMode) {
-        btnErase.innerText = "✂️ Erase Wire Mode: ON";
-        btnErase.classList.add('active');
-        diagTitle.style.color = "var(--yellow)";
-        diagTitle.innerText = "ERASE MODE ACTIVE";
-        diagDesc.innerText = "Click directly on any wire or jumper on the board to remove it!";
-      } else {
-        btnErase.innerText = "✂️ Erase Wire Mode: OFF";
-        btnErase.classList.remove('active');
-        diagDesc.innerText = "Normal Wiring Mode active.";
-      }
+      if (eraseMode) jumperMode = false;
+      updateToolUI();
     });
 
-    // Terminal selection with Touch & Click Event Handlers
-    terms.forEach(t => {
-      const handleSelect = (e) => {
-        e.preventDefault();
-        if (eraseMode) return;
-        clearCorrectionOverlay();
-
-        if (!selectedTerm) {
-          selectedTerm = t;
-          t.classList.add('selected');
-        } else if (selectedTerm === t) {
-          selectedTerm.classList.remove('selected');
-          selectedTerm = null;
-        } else {
-          addConnection(selectedTerm, t, jumperMode);
-          selectedTerm.classList.remove('selected');
-          selectedTerm = null;
-        }
-      };
-
-      t.addEventListener('click', handleSelect);
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      connections = [];
+      selectedTerm = null;
+      systemPowered = false;
+      redrawWires();
+      evaluateSystem();
     });
 
-    function addConnection(t1, t2, isJumper = false) {
-      const exists = connections.some(c => (c.from === t1 && c.to === t2) || (c.from === t2 && c.to === t1));
-      if (exists) return;
+    document.getElementById('btn-power').addEventListener('click', () => {
+      systemPowered = !systemPowered;
+      evaluateSystem();
+    });
 
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      const isResistor = t1.dataset.dev.startsWith('R_') || t2.dataset.dev.startsWith('R_');
+    document.getElementById('btn-alarm').addEventListener('click', () => {
+      if (!systemPowered) return;
+      triggerAlarmState("Manual alarm pull activated by user!");
+    });
+
+    function updateToolUI() {
+      const btnJ = document.getElementById('btn-jumper');
+      const btnE = document.getElementById('btn-erase');
       
-      if (isJumper) {
-        line.classList.add('jumper-wire');
-      } else if (isResistor) {
-        line.classList.add('resistor-wire');
-      } else {
-        const t1Type = t1.dataset.t;
-        const t2Type = t2.dataset.t;
-        if (t1Type.includes('+') || t2Type.includes('+') || t1Type === 'L') {
-          line.setAttribute('stroke', '#ef4444');
+      btnJ.classList.toggle('active', jumperMode);
+      btnJ.innerHTML = jumperMode ? '🔗 Jumper Mode: ON' : '🔗 Jumper Wire Mode: OFF';
+      
+      btnE.classList.toggle('active', eraseMode);
+      btnE.innerHTML = eraseMode ? '✂️ Erase Mode: ON' : '✂️ Erase Wire Mode: OFF';
+    }
+
+    // Terminal Interaction Logic
+    document.querySelectorAll('.term').forEach(term => {
+      term.addEventListener('click', (e) => {
+        e.stopPropagation();
+        
+        const dev = term.dataset.dev;
+        const t = term.dataset.t;
+
+        if (selectedTerm === null) {
+          selectedTerm = { dev, t, elem: term };
+          term.classList.add('selected');
         } else {
-          line.setAttribute('stroke', '#38bdf8');
+          // Prevent self-connection
+          if (selectedTerm.dev === dev && selectedTerm.t === t) {
+            selectedTerm.elem.classList.remove('selected');
+            selectedTerm = null;
+            return;
+          }
+
+          // Add Connection
+          const isJumper = jumperMode;
+          const isResistor = selectedTerm.dev.startsWith('R_') || dev.startsWith('R_');
+          
+          connections.push({
+            from: { dev: selectedTerm.dev, t: selectedTerm.t },
+            to: { dev, t },
+            isJumper,
+            isResistor
+          });
+
+          selectedTerm.elem.classList.remove('selected');
+          selectedTerm = null;
+          redrawWires();
+          if (systemPowered) evaluateSystem();
         }
-      }
-
-      const handleErase = (e) => {
-        if (eraseMode) {
-          e.stopPropagation();
-          e.preventDefault();
-          removeConnection(line);
-        }
-      };
-
-      line.addEventListener('click', handleErase);
-
-      svgLayer.appendChild(line);
-      connections.push({ from: t1, to: t2, line: line, isJumper: isJumper, isResistor: isResistor });
-      drawWires();
-    }
-
-    function removeConnection(lineElem) {
-      const index = connections.findIndex(c => c.line === lineElem);
-      if (index !== -1) {
-        connections[index].line.remove();
-        connections.splice(index, 1);
-        diagDesc.innerText = "Selected connection removed!";
-      }
-    }
-
-    function drawWires() {
-      const canvasRect = document.getElementById('canvas').getBoundingClientRect();
-      connections.forEach(c => {
-        const r1 = c.from.getBoundingClientRect();
-        const r2 = c.to.getBoundingClientRect();
-        c.line.setAttribute('x1', r1.left + r1.width/2 - canvasRect.left);
-        c.line.setAttribute('y1', r1.top + r1.height/2 - canvasRect.top);
-        c.line.setAttribute('x2', r2.left + r2.width/2 - canvasRect.left);
-        c.line.setAttribute('y2', r2.top + r2.height/2 - canvasRect.top);
       });
-      drawCorrectionOverlayPositions();
+    });
+
+    // Wire Drawing Engine
+    function redrawWires() {
+      svg.innerHTML = '';
+
+      connections.forEach((conn, index) => {
+        const elemA = document.querySelector(`.term[data-dev="${conn.from.dev}"][data-t="${conn.from.t}"]`);
+        const elemB = document.querySelector(`.term[data-dev="${conn.to.dev}"][data-t="${conn.to.t}"]`);
+
+        if (!elemA || !elemB) return;
+
+        const rectA = elemA.getBoundingClientRect();
+        const rectB = elemB.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+
+        const x1 = rectA.left + rectA.width / 2 - canvasRect.left;
+        const y1 = rectA.top + rectA.height / 2 - canvasRect.top;
+        const x2 = rectB.left + rectB.width / 2 - canvasRect.left;
+        const y2 = rectB.top + rectB.height / 2 - canvasRect.top;
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+
+        // Line Color Coding
+        if (conn.isJumper) {
+          line.classList.add('jumper-wire');
+        } else if (conn.isResistor) {
+          line.classList.add('resistor-wire');
+        } else {
+          // Red for positive/signal, Blue for negative/return
+          const isPos = conn.from.t.includes('+') || conn.to.t.includes('+');
+          line.setAttribute('stroke', isPos ? '#ef4444' : '#38bdf8');
+        }
+
+        // Erase Mode Wire Clicking
+        line.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (eraseMode) {
+            connections.splice(index, 1);
+            redrawWires();
+            if (systemPowered) evaluateSystem();
+          }
+        });
+
+        svg.appendChild(line);
+      });
     }
 
-    window.addEventListener('resize', drawWires);
+    // Verification Logic & System Diagnostics
+    function hasConn(devA, tA, devB, tB) {
+      return connections.some(c => 
+        (c.from.dev === devA && c.from.t === tA && c.to.dev === devB && c.to.t === tB) ||
+        (c.from.dev === devB && c.from.t === tB && c.to.dev === devA && c.to.t === tA)
+      );
+    }
 
-    // Interactive Corrective Overlay Guide Feature
+    function evaluateSystem() {
+      const ledAc = document.getElementById('led-ac');
+      const ledNorm = document.getElementById('led-norm');
+      const ledTrbl = document.getElementById('led-trbl');
+      const ledAlrm = document.getElementById('led-alrm');
+      const diagStat = document.getElementById('diag-status');
+      const diagMsg = document.getElementById('diag-msg');
+      const strobeDev = document.getElementById('strobe-device');
+
+      // Reset LEDs
+      ledAc.classList.remove('active');
+      ledNorm.classList.remove('active');
+      ledTrbl.classList.remove('active');
+      ledAlrm.classList.remove('active');
+      strobeDev.classList.remove('alarm-active');
+
+      if (!systemPowered) {
+        document.getElementById('btn-power').innerHTML = '🔌 Power On System';
+        diagStat.innerHTML = 'Status: SYSTEM OFF';
+        diagStat.style.color = '#cbd5e1';
+        diagMsg.innerHTML = 'System powered down. Complete wire connections and press "Power On System".';
+        return;
+      }
+
+      document.getElementById('btn-power').innerHTML = '🔌 Power Off System';
+      ledAc.classList.add('active');
+
+      // Check Step 1 (Main Panel Feed & Bridge)
+      const step1_feed = hasConn('FACP', 'Z1+', 'TBMN', 'Z1+') && hasConn('FACP', 'Z1-', 'TBMN', 'Z1-');
+      const step1_bridge = hasConn('TBMN', 'Z1+', 'TBMN', 'B1+') && hasConn('TBMN', 'Z1-', 'TBMN', 'B1-');
+
+      if (!step1_feed || !step1_bridge) {
+        ledTrbl.classList.add('active');
+        diagStat.innerHTML = 'Status: TROUBLE SIGNAL!';
+        diagStat.style.color = '#eab308';
+        diagMsg.innerHTML = 'Trouble: Missing Zone 1 feed or interface bridge jumpers on Main Terminal Block.';
+        return;
+      }
+
+      // Check Step 2 (Smoke Detector 1 & 6.8kΩ Resistor)
+      const step2_sd1 = hasConn('TBMN', 'B1+', 'SD1', '2+') && hasConn('TBMN', 'B1-', 'SD1', '3-');
+      const step2_res = hasConn('SD1', '2+', 'R_SD1', 'R1') && hasConn('SD1', '3-', 'R_SD1', 'R2');
+
+      if (!step2_sd1 || !step2_res) {
+        ledTrbl.classList.add('active');
+        diagStat.innerHTML = 'Status: TROUBLE SIGNAL!';
+        diagStat.style.color = '#eab308';
+        diagMsg.innerHTML = 'Trouble: Zone 1 open loop! Check Smoke 1 wiring and 6.8kΩ EOL resistor.';
+        return;
+      }
+
+      // Check Step 4 MCP short circuit logic
+      const mcp_bypass = hasConn('TBM', '3', 'SPST', '1') || hasConn('R_MCP', 'R1', 'SPST', '1');
+      if (mcp_bypass) {
+        triggerAlarmState("Alarm: MCP series resistor bypassed! Direct short circuit detected.");
+        return;
+      }
+
+      // Check Step 5 Notification Strobe & 10kΩ Resistor
+      const step5_strobe = hasConn('FACP', 'B1+', 'STRB', '+') && hasConn('FACP', 'B1-', 'STRB', '-');
+      const step5_res = hasConn('STRB', '+', 'R_STRB', 'R1') && hasConn('STRB', '-', 'R_STRB', 'R2');
+
+      if (!step5_strobe || !step5_res) {
+        ledTrbl.classList.add('active');
+        diagStat.innerHTML = 'Status: TROUBLE SIGNAL!';
+        diagStat.style.color = '#eab308';
+        diagMsg.innerHTML = 'Trouble: Bell/NAC circuit open! Check Horn Strobe wiring and 10kΩ EOL resistor.';
+        return;
+      }
+
+      // All Systems Clear
+      ledNorm.classList.add('active');
+      diagStat.innerHTML = 'Status: SYSTEM NORMAL';
+      diagStat.style.color = '#22c55e';
+      diagMsg.innerHTML = 'Success! Zone 1 and Bell loops are fully supervised with correct EOL resistance.';
+    }
+
+    function triggerAlarmState(msg) {
+      document.getElementById('led-alrm').classList.add('active');
+      document.getElementById('strobe-device').classList.add('alarm-active');
+      const diagStat = document.getElementById('diag-status');
+      diagStat.innerHTML = 'Status: ALARM TRIGGERED!';
+      diagStat.style.color = '#ef4444';
+      document.getElementById('diag-msg').innerHTML = msg;
+    }
+
+    // Step Highlighting
     document.querySelectorAll('.guide-step').forEach(step => {
       step.addEventListener('click', () => {
         document.querySelectorAll('.guide-step').forEach(s => s.classList.remove('active'));
         step.classList.add('active');
-        
-        const stepNum = step.dataset.step;
-        if (stepNum === '1') {
-          highlightMissingConnection('FACP', 'Z1+', 'TBMN', 'Z1+');
-          highlightMissingConnection('FACP', 'Z1-', 'TBMN', 'Z1-');
-        } else if (stepNum === '2') {
-          highlightMissingConnection('TBMN', 'Z1+', 'SD1', '2+');
-          highlightMissingConnection('SD1', '2+', 'R_SD1', 'R1');
-          highlightMissingConnection('SD1', '3-', 'R_SD1', 'R2');
-        } else if (stepNum === '3') {
-          highlightMissingConnection('SD1', '6+', 'TBM', '1');
-          highlightMissingConnection('TBM', '1', 'SD2', '6+');
-        } else if (stepNum === '4') {
-          highlightMissingConnection('TBM', '3', 'R_MCP', 'R1');
-          highlightMissingConnection('R_MCP', 'R2', 'MCP1', '+');
-        } else if (stepNum === '5') {
-          highlightMissingConnection('FACP', 'B1+', 'STRB', '+');
-          highlightMissingConnection('STRB', '+', 'R_STRB', 'R1');
-          highlightMissingConnection('STRB', '-', 'R_STRB', 'R2');
-        }
       });
     });
-
-    function highlightMissingConnection(dev1, t1, dev2, t2) {
-      clearCorrectionOverlay();
-      const term1 = document.querySelector(`.term[data-dev="${dev1}"][data-t="${t1}"]`);
-      const term2 = document.querySelector(`.term[data-dev="${dev2}"][data-t="${t2}"]`);
-
-      if (!term1 || !term2) return;
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.classList.add('correction-wire');
-      svgLayer.appendChild(line);
-
-      correctionLines.push({ from: term1, to: term2, line: line });
-      drawCorrectionOverlayPositions();
-    }
-
-    function drawCorrectionOverlayPositions() {
-      const canvasRect = document.getElementById('canvas').getBoundingClientRect();
-      correctionLines.forEach(c => {
-        const r1 = c.from.getBoundingClientRect();
-        const r2 = c.to.getBoundingClientRect();
-        c.line.setAttribute('x1', r1.left + r1.width/2 - canvasRect.left);
-        c.line.setAttribute('y1', r1.top + r1.height/2 - canvasRect.top);
-        c.line.setAttribute('x2', r2.left + r2.width/2 - canvasRect.left);
-        c.line.setAttribute('y2', r2.top + r2.height/2 - canvasRect.top);
-      });
-    }
-
-    function clearCorrectionOverlay() {
-      correctionLines.forEach(c => c.line.remove());
-      correctionLines = [];
-    }
-
-    // Power System Evaluation
-    btnPower.addEventListener('click', () => {
-      isPowered = !isPowered;
-      clearCorrectionOverlay();
-
-      if (!isPowered) {
-        btnPower.innerText = "🔌 Power On System";
-        btnPower.style.background = "#16a34a";
-        resetLeds();
-        stopAlarmSound();
-        diagTitle.style.color = "var(--yellow)";
-        diagTitle.innerText = "Status: Circuit Unpowered";
-        diagDesc.innerText = "Power is toggled off. Connect wiring and press 'Power On System'.";
-      } else {
-        btnPower.innerText = "🔌 Power Off System";
-        btnPower.style.background = "#dc2626";
-        evaluateCircuit();
-      }
-    });
-
-    // Test Alarm Trigger Evaluation
-    btnAlarm.addEventListener('click', () => {
-      if (!isPowered) {
-        playErrorSound();
-        diagTitle.style.color = "var(--red)";
-        diagTitle.innerText = "Status: Cannot Trigger Alarm!";
-        diagDesc.innerText = "System must be powered on before testing alarm conditions.";
-        return;
-      }
-      
-      resetLeds();
-      ledAc.classList.add('active');
-      ledAlrm.classList.add('active');
-      
-      if (strobeDev) strobeDev.classList.add('alarm-active');
-      startAlarmSound();
-
-      diagTitle.style.color = "var(--red)";
-      diagTitle.innerText = "Status: ALARM TRIGGERED!";
-      diagDesc.innerText = "Manual Call Point / Smoke Detector zone triggered alarm output signal!";
-    });
-
-    // Clear Board
-    btnReset.addEventListener('click', () => {
-      connections.forEach(c => c.line.remove());
-      connections = [];
-      clearCorrectionOverlay();
-      
-      if (selectedTerm) {
-        selectedTerm.classList.remove('selected');
-        selectedTerm = null;
-      }
-
-      isPowered = false;
-      btnPower.innerText = "🔌 Power On System";
-      btnPower.style.background = "#16a34a";
-      resetLeds();
-      stopAlarmSound();
-
-      diagTitle.style.color = "var(--yellow)";
-      diagTitle.innerText = "Status: Open Loop / Circuit Unpowered";
-      diagDesc.innerText = "Board cleared. Select guide steps and start wiring.";
-    });
-
-    function isConnected(dev1, t1, dev2, t2) {
-      return connections.some(c => {
-        const d1 = c.from.dataset.dev;
-        const term1 = c.from.dataset.t;
-        const d2 = c.to.dataset.dev;
-        const term2 = c.to.dataset.t;
-
-        return (d1 === dev1 && term1 === t1 && d2 === dev2 && term2 === t2) ||
-               (d1 === dev2 && term1 === t2 && d2 === dev1 && term2 === t1);
-      });
-    }
-
-    function evaluateCircuit() {
-      resetLeds();
-      stopAlarmSound();
-
-      if (!isPowered) return;
-
-      ledAc.classList.add('active');
-
-      // Comprehensive Verification Criteria Check
-      const hasZ1MainFeed = isConnected('FACP', 'Z1+', 'TBMN', 'Z1+') && isConnected('FACP', 'Z1-', 'TBMN', 'Z1-');
-      const hasSD1Feed = isConnected('TBMN', 'Z1+', 'SD1', '2+');
-      const hasSD1Eol = (isConnected('SD1', '2+', 'R_SD1', 'R1') && isConnected('SD1', '3-', 'R_SD1', 'R2')) ||
-                        (isConnected('SD1', '2+', 'R_SD1', 'R2') && isConnected('SD1', '3-', 'R_SD1', 'R1'));
-      
-      const hasJunctionSmoke2 = isConnected('SD1', '6+', 'TBM', '1') && isConnected('TBM', '1', 'SD2', '6+');
-      const hasMcpResistor = (isConnected('TBM', '3', 'R_MCP', 'R1') && isConnected('R_MCP', 'R2', 'MCP1', '+')) ||
-                             (isConnected('TBM', '3', 'R_MCP', 'R2') && isConnected('R_MCP', 'R1', 'MCP1', '+'));
-      
-      const hasStrobeFeed = isConnected('FACP', 'B1+', 'STRB', '+');
-      const hasStrobeEol = (isConnected('STRB', '+', 'R_STRB', 'R1') && isConnected('STRB', '-', 'R_STRB', 'R2')) ||
-                           (isConnected('STRB', '+', 'R_STRB', 'R2') && isConnected('STRB', '-', 'R_STRB', 'R1'));
-
-      if (hasZ1MainFeed && hasSD1Feed && hasSD1Eol && hasJunctionSmoke2 && hasMcpResistor && hasStrobeFeed && hasStrobeEol) {
-        ledNorm.classList.add('active');
-        diagTitle.style.color = "var(--green)";
-        diagTitle.innerText = "Status: SYSTEM NORMAL (Circuit Balanced)";
-        diagDesc.innerText = "All loops, series/EOL resistors, and terminal jumpers are properly connected!";
-      } else {
-        ledTrbl.classList.add('active');
-        playErrorSound();
-        diagTitle.style.color = "var(--yellow)";
-        diagTitle.innerText = "Status: TROUBLE SIGNAL DETECTED";
-        diagDesc.innerText = "Loop or EOL Resistor open/missing! Click through the Step Guide to review missing connections.";
-      }
-    }
   </script>
 </body>
 </html>
