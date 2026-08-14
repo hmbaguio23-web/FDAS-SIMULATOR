@@ -90,7 +90,6 @@
       font-size: 0.85rem;
     }
     .btn:hover, .btn:active { opacity: 0.9; }
-    .btn-toggle-view { background: #0284c7; border: 1px solid #38bdf8; }
     .btn-power { background: #16a34a; }
     .btn-alarm { background: var(--red); }
     .btn-erase { background: #d97706; }
@@ -158,7 +157,7 @@
       overflow: hidden;
     }
 
-    /* Device Cards & View Mode Switcher */
+    /* Device Cards */
     .dev {
       position: absolute;
       background: rgba(30, 41, 59, 0.95);
@@ -174,35 +173,41 @@
       transition: box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
-    /* Graphic toggles between Schematic and Physical Mode */
-    .physical-mode .schematic-icon { display: none !important; }
-    .physical-mode .hardware-photo { display: block !important; }
-    .schematic-mode .hardware-photo { display: none !important; }
-    .schematic-mode .schematic-icon { display: block !important; }
-
-    .dev-img {
-      width: 50px;
-      height: 50px;
-      object-fit: contain;
-      margin-bottom: 2px;
-      filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.8));
+    /* Schematic / Pictorial Graphic Icons */
+    .schematic-symbol {
+      width: 60px;
+      height: 60px;
+      background: #0f172a;
+      border: 2px solid #38bdf8;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #38bdf8;
+      font-size: 0.65rem;
+      text-align: center;
+      padding: 2px;
+      box-shadow: inset 0 0 5px rgba(56, 189, 248, 0.3);
+      margin-bottom: 4px;
     }
+
     .dev-title { margin-bottom: 3px; color: #cbd5e1; text-align: center; white-space: nowrap; font-size: 0.68rem; }
 
-    /* Strobe Active Flashing Effect */
+    /* Strobe Active Flashing Effect & Glow */
     .dev.strobe.alarm-active {
       border-color: #ef4444;
-      animation: strobe-flash 0.3s infinite alternate;
+      animation: strobe-flash 0.25s infinite alternate;
     }
 
     @keyframes strobe-flash {
       0% {
         box-shadow: 0 0 15px #ef4444, inset 0 0 10px #ef4444;
-        background: rgba(239, 68, 68, 0.4);
+        background: rgba(239, 68, 68, 0.5);
       }
       100% {
-        box-shadow: 0 0 40px #ffffff, inset 0 0 25px #ffffff;
-        background: rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 50px #ffffff, inset 0 0 30px #ffffff;
+        background: rgba(255, 255, 255, 0.95);
       }
     }
 
@@ -276,13 +281,13 @@
       background: linear-gradient(
         to right,
         #d2b48c 10%,
-        #2563eb 10% 20%, /* Blue */
+        #2563eb 10% 20%,
         #d2b48c 20% 25%,
-        #9ca3af 25% 35%, /* Gray */
+        #9ca3af 25% 35%,
         #d2b48c 35% 40%,
-        #dc2626 40% 50%, /* Red */
+        #dc2626 40% 50%,
         #d2b48c 50% 75%,
-        #eab308 75% 85%, /* Gold */
+        #eab308 75% 85%,
         #d2b48c 85%
       );
     }
@@ -292,13 +297,13 @@
       background: linear-gradient(
         to right,
         #d2b48c 10%,
-        #16a34a 10% 20%, /* Green */
+        #16a34a 10% 20%,
         #d2b48c 20% 25%,
-        #2563eb 25% 35%, /* Blue */
+        #2563eb 25% 35%,
         #d2b48c 35% 40%,
-        #dc2626 40% 50%, /* Red */
+        #dc2626 40% 50%,
         #d2b48c 50% 75%,
-        #eab308 75% 85%, /* Gold */
+        #eab308 75% 85%,
         #d2b48c 85%
       );
     }
@@ -308,13 +313,13 @@
       background: linear-gradient(
         to right,
         #d2b48c 10%,
-        #78350f 10% 20%, /* Brown */
+        #78350f 10% 20%,
         #d2b48c 20% 25%,
-        #000000 25% 35%, /* Black */
+        #000000 25% 35%,
         #d2b48c 35% 40%,
-        #f97316 40% 50%, /* Orange */
+        #f97316 40% 50%,
         #d2b48c 50% 75%,
-        #eab308 75% 85%, /* Gold */
+        #eab308 75% 85%,
         #d2b48c 85%
       );
     }
@@ -376,18 +381,9 @@
       stroke-width: 4px;
       stroke-dasharray: 3;
     }
-
-    line.correction-wire {
-      stroke: var(--correction-gold);
-      stroke-width: 4px;
-      stroke-dasharray: 6;
-      animation: dash 1s linear infinite;
-      pointer-events: none;
-    }
-    @keyframes dash { to { stroke-dashoffset: -12; } }
   </style>
 </head>
-<body class="physical-mode">
+<body>
 
   <header>
     <h1>FDAS NC II SIMULATOR</h1>
@@ -400,7 +396,6 @@
     <div class="sidebar">
       <div class="section-head">Wiring & Jumper Tools</div>
       
-      <button class="btn btn-toggle-view" id="btn-toggle-view">👁️ Mode: Physical Hardware</button>
       <button class="btn btn-jumper" id="btn-jumper">🔗 Jumper Wire Mode: OFF</button>
       <button class="btn btn-erase" id="btn-erase">✂️ Erase Wire Mode: OFF</button>
       <button class="btn btn-power" id="btn-power">🔌 Power On System</button>
@@ -471,8 +466,10 @@
 
         <!-- SMOKE DETECTOR 1 -->
         <div class="dev smoke1">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Smoke_detector.jpg/240px-Smoke_detector.jpg" alt="Smoke Detector 1" class="dev-img hardware-photo">
-          <div class="schematic-icon dev-img" style="border: 2px solid #38bdf8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 0.6rem;">SD-1</div>
+          <div class="schematic-symbol">
+            <span>⭕ SD-1</span>
+            <span style="font-size:0.5rem; color:#94a3b8;">4-WIRE HEAD</span>
+          </div>
           <span class="dev-title">Smoke Detector 1</span>
           <div class="terms">
             <div class="term" data-dev="SD1" data-t="2+" title="Terminal 2 (+)">2+</div>
@@ -517,8 +514,10 @@
 
         <!-- SMOKE DETECTOR 2 -->
         <div class="dev smoke2">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Smoke_detector.jpg/240px-Smoke_detector.jpg" alt="Smoke Detector 2" class="dev-img hardware-photo">
-          <div class="schematic-icon dev-img" style="border: 2px solid #38bdf8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 0.6rem;">SD-2</div>
+          <div class="schematic-symbol">
+            <span>⭕ SD-2</span>
+            <span style="font-size:0.5rem; color:#94a3b8;">4-WIRE HEAD</span>
+          </div>
           <span class="dev-title">Smoke Detector 2</span>
           <div class="terms">
             <div class="term" data-dev="SD2" data-t="2+" title="Terminal 2 (+)">2+</div>
@@ -530,8 +529,10 @@
 
         <!-- MANUAL CALL POINT -->
         <div class="dev mcp1">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Manual_call_point.jpg/240px-Manual_call_point.jpg" alt="MCP" class="dev-img hardware-photo">
-          <div class="schematic-icon dev-img" style="border: 2px dashed #ef4444; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 0.6rem;">MCP</div>
+          <div class="schematic-symbol" style="border-color:#ef4444; color:#ef4444;">
+            <span>🚨 MCP</span>
+            <span style="font-size:0.5rem; color:#94a3b8;">PULL STATION</span>
+          </div>
           <span class="dev-title">Manual Call Point</span>
           <div class="terms">
             <div class="term" data-dev="MCP1" data-t="+" title="Positive (+)">+</div>
@@ -558,8 +559,10 @@
 
         <!-- HORN STROBE -->
         <div class="dev strobe" id="strobe-device">
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Fire_alarm_bell.jpg/240px-Fire_alarm_bell.jpg" alt="Horn Strobe" class="dev-img hardware-photo">
-          <div class="schematic-icon dev-img" style="border: 2px solid #eab308; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #eab308; font-size: 0.6rem;">STROBE</div>
+          <div class="schematic-symbol" style="border-color:#eab308; color:#eab308;">
+            <span>⚡ STROBE</span>
+            <span style="font-size:0.5rem; color:#94a3b8;">HORN / LIGHT</span>
+          </div>
           <span class="dev-title">Horn Strobe (12-24VDC)</span>
           <div class="terms">
             <div class="term" data-dev="STRB" data-t="+" title="Positive (+)">+</div>
@@ -648,26 +651,62 @@
     let jumperMode = false;
     let eraseMode = false;
     let systemPowered = false;
-    let viewMode = 'physical'; // 'physical' or 'schematic'
+
+    // Audio Context Setup for Fire Horn Sound Simulation
+    let audioCtx = null;
+    let alarmOsc = null;
+    let alarmGain = null;
+    let alarmTimer = null;
+
+    function startAlarmSound() {
+      if (alarmOsc) return; // Audio already playing
+      
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioCtx = audioCtx || new AudioContext();
+
+        alarmOsc = audioCtx.createOscillator();
+        alarmGain = audioCtx.createGain();
+
+        alarmOsc.type = 'sawtooth';
+        alarmOsc.frequency.setValueAtTime(800, audioCtx.currentTime); // Standard 800Hz FDAS horn frequency
+
+        alarmGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+
+        alarmOsc.connect(alarmGain);
+        alarmGain.connect(audioCtx.destination);
+        alarmOsc.start();
+
+        // Pulsing Temporal-3 Siren Pattern
+        let isOn = true;
+        alarmTimer = setInterval(() => {
+          if (!alarmGain || !audioCtx) return;
+          isOn = !isOn;
+          alarmGain.gain.setValueAtTime(isOn ? 0.15 : 0.0, audioCtx.currentTime);
+        }, 300);
+
+      } catch (err) {
+        console.log("Audio Context initialized on user gesture.");
+      }
+    }
+
+    function stopAlarmSound() {
+      if (alarmTimer) {
+        clearInterval(alarmTimer);
+        alarmTimer = null;
+      }
+      if (alarmOsc) {
+        try {
+          alarmOsc.stop();
+          alarmOsc.disconnect();
+        } catch(e) {}
+        alarmOsc = null;
+      }
+    }
 
     const canvas = document.getElementById('canvas');
     const svg = document.getElementById('svg-layer');
-
-    // Toggle View Mode (Physical Hardware vs Schematic)
-    document.getElementById('btn-toggle-view').addEventListener('click', () => {
-      if (viewMode === 'physical') {
-        viewMode = 'schematic';
-        document.body.classList.remove('physical-mode');
-        document.body.classList.add('schematic-mode');
-        document.getElementById('btn-toggle-view').innerHTML = '📐 Mode: Schematic Diagram';
-      } else {
-        viewMode = 'physical';
-        document.body.classList.remove('schematic-mode');
-        document.body.classList.add('physical-mode');
-        document.getElementById('btn-toggle-view').innerHTML = '👁️ Mode: Physical Hardware';
-      }
-      redrawWires();
-    });
 
     // Tool Button Event Listeners
     document.getElementById('btn-jumper').addEventListener('click', (e) => {
@@ -686,12 +725,14 @@
       connections = [];
       selectedTerm = null;
       systemPowered = false;
+      stopAlarmSound();
       redrawWires();
       evaluateSystem();
     });
 
     document.getElementById('btn-power').addEventListener('click', () => {
       systemPowered = !systemPowered;
+      if (!systemPowered) stopAlarmSound();
       evaluateSystem();
     });
 
@@ -723,14 +764,12 @@
           selectedTerm = { dev, t, elem: term };
           term.classList.add('selected');
         } else {
-          // Prevent self-connection
           if (selectedTerm.dev === dev && selectedTerm.t === t) {
             selectedTerm.elem.classList.remove('selected');
             selectedTerm = null;
             return;
           }
 
-          // Add Connection
           const isJumper = jumperMode;
           const isResistor = selectedTerm.dev.startsWith('R_') || dev.startsWith('R_');
           
@@ -774,18 +813,15 @@
         line.setAttribute('x2', x2);
         line.setAttribute('y2', y2);
 
-        // Line Color Coding
         if (conn.isJumper) {
           line.classList.add('jumper-wire');
         } else if (conn.isResistor) {
           line.classList.add('resistor-wire');
         } else {
-          // Red for positive/signal, Blue for negative/return
           const isPos = conn.from.t.includes('+') || conn.to.t.includes('+');
           line.setAttribute('stroke', isPos ? '#ef4444' : '#38bdf8');
         }
 
-        // Erase Mode Wire Clicking
         line.addEventListener('click', (e) => {
           e.stopPropagation();
           if (eraseMode) {
@@ -816,12 +852,12 @@
       const diagMsg = document.getElementById('diag-msg');
       const strobeDev = document.getElementById('strobe-device');
 
-      // Reset LEDs
       ledAc.classList.remove('active');
       ledNorm.classList.remove('active');
       ledTrbl.classList.remove('active');
       ledAlrm.classList.remove('active');
       strobeDev.classList.remove('alarm-active');
+      stopAlarmSound();
 
       if (!systemPowered) {
         document.getElementById('btn-power').innerHTML = '🔌 Power On System';
@@ -834,7 +870,6 @@
       document.getElementById('btn-power').innerHTML = '🔌 Power Off System';
       ledAc.classList.add('active');
 
-      // Check Step 1 (Main Panel Feed & Bridge)
       const step1_feed = hasConn('FACP', 'Z1+', 'TBMN', 'Z1+') && hasConn('FACP', 'Z1-', 'TBMN', 'Z1-');
       const step1_bridge = hasConn('TBMN', 'Z1+', 'TBMN', 'B1+') && hasConn('TBMN', 'Z1-', 'TBMN', 'B1-');
 
@@ -846,7 +881,6 @@
         return;
       }
 
-      // Check Step 2 (Smoke Detector 1 & 6.8kΩ Resistor)
       const step2_sd1 = hasConn('TBMN', 'B1+', 'SD1', '2+') && hasConn('TBMN', 'B1-', 'SD1', '3-');
       const step2_res = hasConn('SD1', '2+', 'R_SD1', 'R1') && hasConn('SD1', '3-', 'R_SD1', 'R2');
 
@@ -858,14 +892,12 @@
         return;
       }
 
-      // Check Step 4 MCP short circuit logic
       const mcp_bypass = hasConn('TBM', '3', 'SPST', '1') || hasConn('R_MCP', 'R1', 'SPST', '1');
       if (mcp_bypass) {
         triggerAlarmState("Alarm: MCP series resistor bypassed! Direct short circuit detected.");
         return;
       }
 
-      // Check Step 5 Notification Strobe & 10kΩ Resistor
       const step5_strobe = hasConn('FACP', 'B1+', 'STRB', '+') && hasConn('FACP', 'B1-', 'STRB', '-');
       const step5_res = hasConn('STRB', '+', 'R_STRB', 'R1') && hasConn('STRB', '-', 'R_STRB', 'R2');
 
@@ -877,23 +909,27 @@
         return;
       }
 
-      // All Systems Clear
+      // Successful Circuit Connection State: Light up strobe & play audio sound
       ledNorm.classList.add('active');
-      diagStat.innerHTML = 'Status: SYSTEM NORMAL';
+      strobeDev.classList.add('alarm-active');
+      startAlarmSound();
+
+      diagStat.innerHTML = 'Status: SYSTEM NORMAL & NOTIFICATION ACTIVE';
       diagStat.style.color = '#22c55e';
-      diagMsg.innerHTML = 'Success! Zone 1 and Bell loops are fully supervised with correct EOL resistance.';
+      diagMsg.innerHTML = 'Success! Zone 1 and Bell loops are fully supervised with correct EOL resistance. Horn strobe activated!';
     }
 
     function triggerAlarmState(msg) {
       document.getElementById('led-alrm').classList.add('active');
       document.getElementById('strobe-device').classList.add('alarm-active');
+      startAlarmSound();
+
       const diagStat = document.getElementById('diag-status');
       diagStat.innerHTML = 'Status: ALARM TRIGGERED!';
       diagStat.style.color = '#ef4444';
       document.getElementById('diag-msg').innerHTML = msg;
     }
 
-    // Step Highlighting
     document.querySelectorAll('.guide-step').forEach(step => {
       step.addEventListener('click', () => {
         document.querySelectorAll('.guide-step').forEach(s => s.classList.remove('active'));
